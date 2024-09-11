@@ -6,7 +6,7 @@
 class StringView {
 public:
     StringView(const std::string& s, size_t begin_pos = 0, size_t size = std::string::npos)
-        : begin_(s.begin().base() + begin_pos), size_(fmin(s.size() - begin_pos, size)) {
+        : begin_(s.begin().base() + begin_pos), size_(std::min(s.size() - begin_pos, size)) {
     }
 
     StringView(const char* s) : begin_(s), size_(strlen(s)) {

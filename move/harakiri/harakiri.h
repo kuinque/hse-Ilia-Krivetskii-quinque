@@ -1,7 +1,6 @@
 #pragma once
 
 #include <string>
-#include <exception>
 
 // Should not allow reuse and yell under sanitizers.
 // Fix the interface and implementation.
@@ -10,10 +9,11 @@
 class OneTimeCallback {
 public:
     OneTimeCallback(const std::string* s);
-    virtual ~OneTimeCallback() = default;
+    virtual ~OneTimeCallback();
     virtual const std::string& operator()() const&& = 0;
 
 protected:
+    virtual bool IsMoved() const;
     const std::string* s_;
 };
 
@@ -25,5 +25,6 @@ public:
     const std::string& operator()() const&& override;
 
 private:
+    bool IsMoved() const override;
     mutable bool used_;
 };

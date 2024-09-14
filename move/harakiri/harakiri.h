@@ -10,14 +10,7 @@
 class OneTimeCallback {
 public:
     OneTimeCallback(const std::string* s);
-    virtual ~OneTimeCallback() {
-        if (s_ != nullptr) {
-            delete s_;
-        }
-    }
-    // virtual const std::string& operator()() & = 0;
-    // virtual const std::string& operator()() const& = 0;
-    // virtual const std::string& operator()() && = 0;
+    virtual ~OneTimeCallback() = default;
     virtual const std::string& operator()() const&& = 0;
 
 protected:
@@ -29,9 +22,6 @@ class AwesomeCallback : public OneTimeCallback {
 public:
     AwesomeCallback(const std::string& s);
     virtual ~AwesomeCallback() = default;
-    // const std::string& operator()() & override;
-    // const std::string& operator()() const& override;
-    // const std::string& operator()() && override;
     const std::string& operator()() const&& override;
 
 private:

@@ -21,6 +21,7 @@ protected:
 class AwesomeCallback : public OneTimeCallback {
 public:
     AwesomeCallback(const std::string& s);
+    AwesomeCallback(const std::string&& s);
     virtual ~AwesomeCallback() = default;
     const std::string& operator()() const&& override;
 

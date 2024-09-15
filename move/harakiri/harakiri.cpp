@@ -8,10 +8,9 @@ OneTimeCallback::~OneTimeCallback() {
         delete s_;
     }
 }
-
 AwesomeCallback::AwesomeCallback(const std::string& s)
     : OneTimeCallback(new std::string(s + "awesomeness")), used_(false) {
-}
+ }
 
 const std::string& AwesomeCallback::operator()() const&& {
     if (IsMoved()) {

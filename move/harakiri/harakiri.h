@@ -8,13 +8,12 @@
 
 class OneTimeCallback {
 public:
-    OneTimeCallback(const std::string* s);
-    virtual ~OneTimeCallback();
+    OneTimeCallback(const std::string& s);
+    virtual ~OneTimeCallback() = default;
     virtual const std::string& operator()() const&& = 0;
 
 protected:
-    virtual bool IsMoved() const = 0;
-    const std::string* s_;
+    std::string s_;
 };
 
 // Implement ctor, operator(), maybe something else...
@@ -25,6 +24,5 @@ public:
     const std::string& operator()() const&& override;
 
 private:
-    bool IsMoved() const override;
     mutable bool used_;
 };

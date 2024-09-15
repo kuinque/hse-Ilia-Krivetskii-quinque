@@ -3,7 +3,6 @@
 OneTimeCallback::OneTimeCallback(const std::string& s) : s_(s) {
 }
 
-
 AwesomeCallback::AwesomeCallback(const std::string& s)
     : OneTimeCallback(std::string(s + "awesomeness")), used_(false) {
 }

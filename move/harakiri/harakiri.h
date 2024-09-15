@@ -13,7 +13,7 @@ public:
     virtual const std::string& operator()() const&& = 0;
 
 protected:
-    virtual bool IsMoved() const;
+    virtual bool IsMoved() const = 0;
     const std::string* s_;
 };
 

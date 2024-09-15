@@ -3,8 +3,11 @@
 OneTimeCallback::OneTimeCallback(const std::string& s) : s_(s) {
 }
 
+OneTimeCallback::OneTimeCallback(const std::string&& s) : s_(std::move(s)) {
+}
+
 AwesomeCallback::AwesomeCallback(const std::string& s)
-    : OneTimeCallback(static_cast<std::string>(s + "awesomeness")), used_(false) {
+    : OneTimeCallback(s + "awesomeness"), used_(false) {
 }
 
 const std::string& AwesomeCallback::operator()() const&& {

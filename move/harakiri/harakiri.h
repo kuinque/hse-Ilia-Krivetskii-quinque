@@ -9,6 +9,7 @@
 class OneTimeCallback {
 public:
     OneTimeCallback(const std::string& s);
+    OneTimeCallback(const std::string&& s);
     virtual ~OneTimeCallback() = default;
     virtual const std::string& operator()() const&& = 0;
 

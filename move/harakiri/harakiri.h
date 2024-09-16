@@ -11,7 +11,7 @@ public:
     OneTimeCallback(const std::string& s);
     OneTimeCallback(const std::string&& s);
     virtual ~OneTimeCallback() = default;
-    virtual const std::string& operator()() const&& = 0;
+    virtual std::string operator()() const&& = 0;
 
 protected:
     std::string s_;
@@ -22,8 +22,8 @@ class AwesomeCallback : public OneTimeCallback {
 public:
     AwesomeCallback(const std::string& s);
     AwesomeCallback(const std::string&& s);
-    virtual ~AwesomeCallback() = default;
-    const std::string& operator()() const&& override;
+    virtual ~AwesomeCallback();
+    std::string operator()() const&& override;
 
 private:
     mutable bool used_;

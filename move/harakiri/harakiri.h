@@ -24,7 +24,4 @@ public:
     AwesomeCallback(const std::string&& s);
     virtual ~AwesomeCallback();
     std::string operator()() const&& override;
-
-private:
-    mutable bool used_;
 };

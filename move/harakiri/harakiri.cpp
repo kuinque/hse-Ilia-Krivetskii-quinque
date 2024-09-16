@@ -9,8 +9,7 @@ OneTimeCallback::OneTimeCallback(const std::string&& s) : s_(std::move(s)) {
 AwesomeCallback::~AwesomeCallback() {
 }
 
-AwesomeCallback::AwesomeCallback(const std::string& s)
-    : OneTimeCallback(s + "awesomeness") {
+AwesomeCallback::AwesomeCallback(const std::string& s) : OneTimeCallback(s + "awesomeness") {
 }
 
 AwesomeCallback::AwesomeCallback(const std::string&& s)

@@ -7,7 +7,6 @@ OneTimeCallback::OneTimeCallback(const std::string&& s) : s_(std::move(s)) {
 }
 
 AwesomeCallback::~AwesomeCallback() {
-    delete this;
 }
 
 AwesomeCallback::AwesomeCallback(const std::string& s)
@@ -24,6 +23,7 @@ std::string AwesomeCallback::operator()() const&& {
     }
     used_ = true;
     std::string s(std::move(s_));
+    delete this;
     // this->~AwesomeCallback();
     return s;
 }

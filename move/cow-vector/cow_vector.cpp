@@ -49,6 +49,5 @@ void COWVector::MakeCopy() {
     if (!state_->OnlyOne()) {
         state_->Delete();
         state_ = new State(state_);
-
     }
 }

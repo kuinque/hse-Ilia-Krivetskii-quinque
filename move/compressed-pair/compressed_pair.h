@@ -26,7 +26,7 @@ private:
     T v_;
 };
 
-template <typename T, size_t Tag>
+template <typename T, int8_t Tag>
 class Wrapper<T, Tag, true> : private T {
 public:
     Wrapper() : T() {

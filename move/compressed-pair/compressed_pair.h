@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <utility>
 
-template <typename T, size_t Tag, bool IsEmpty = std::is_empty<T>::value && !std::is_final_v<T>>
+template <typename T, int8_t Tag, bool IsEmpty = std::is_empty<T>::value && !std::is_final_v<T>>
 class Wrapper {
 public:
     Wrapper() : v_() {

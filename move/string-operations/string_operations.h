@@ -5,6 +5,8 @@
 #include <vector>
 #include <fcntl.h>
 #include <unistd.h>
+#include <charconv>
+#include <algorithm>
 
 // проверяет, что строка `string` начинается с `text`.
 bool StartsWith(std::string_view string, std::string_view text);

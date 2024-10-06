@@ -138,7 +138,6 @@ struct Slug<T[]> {
     }
 };
 
-
 template <typename T, typename Deleter>
 class UniquePtr<T[], Deleter> {
 public:

@@ -246,13 +246,13 @@ inline bool operator==(const SharedPtr<T>& left, const SharedPtr<U>& right) {
 // Allocate memory only once
 template <typename T, typename... Args>
 SharedPtr<T> MakeShared(Args&&... args) {
+    void* buffer =
+        new std::aligned_storage_t<sizeof(ControlBlockOne<T>), alignof(ControlBlockOne<T>)>;
     try {
-        void* buffer =
-            new std::aligned_storage_t<sizeof(ControlBlockOne<T>), alignof(ControlBlockOne<T>)>;
         ControlBlockOne<T>* tmp = new (buffer) ControlBlockOne<T>(std::forward<Args>(args)...);
         return SharedPtr<T>(tmp, tmp->Get());
     } catch (...) {
-        throw BadWeakPtr();
+        delete static_cast<ControlBlockOne<T>>(buffer);
     }
 }
 

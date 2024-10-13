@@ -248,7 +248,7 @@ template <typename T, typename... Args>
 SharedPtr<T> MakeShared(Args&&... args) {
     try {
         void* buffer =
-            new std::aligned_storage<sizeof(ControlBlockOne<T>), alignof(ControlBlockOne<T>)>;
+            new std::aligned_storage_t<sizeof(ControlBlockOne<T>), alignof(ControlBlockOne<T>)>;
         ControlBlockOne<T>* tmp = new (buffer) ControlBlockOne<T>(std::forward<Args>(args)...);
         return SharedPtr<T>(tmp, tmp->Get());
     } catch (...) {

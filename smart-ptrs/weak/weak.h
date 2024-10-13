@@ -3,6 +3,7 @@
 #include <iostream>
 #include <utility>
 #include "sw_fwd.h"  // Forward declaration
+#include "shared.h"
 
 // https://en.cppreference.com/w/cpp/memory/weak_ptr
 template <typename T>

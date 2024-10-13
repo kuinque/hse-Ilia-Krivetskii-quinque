@@ -247,8 +247,8 @@ inline bool operator==(const SharedPtr<T>& left, const SharedPtr<U>& right) {
 template <typename T, typename... Args>
 SharedPtr<T> MakeShared(Args&&... args) {
     try {
-        void* buffer = new
-            std::aligned_storage<sizeof(ControlBlockOne<T>), alignof(ControlBlockOne<T>)>;
+        void* buffer =
+            new std::aligned_storage<sizeof(ControlBlockOne<T>), alignof(ControlBlockOne<T>)>;
         ControlBlockOne<T>* tmp = new (buffer) ControlBlockOne<T>(std::forward<Args>(args)...);
         return SharedPtr<T>(tmp, tmp->Get());
     } catch (...) {

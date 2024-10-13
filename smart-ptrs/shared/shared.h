@@ -1,0 +1,268 @@
+#pragma once
+
+#include "sw_fwd.h"  // Forward declaration
+
+#include <cstddef>  // std::nullptr_t
+#include <memory>
+#include <utility>
+
+// https://en.cppreference.com/w/cpp/memory/shared_ptr
+class SharedCounter {
+public:
+    SharedCounter() : shared_counter_(1) {
+    }
+    virtual ~SharedCounter() {
+    }
+
+    void SharedInc() noexcept {
+        ++shared_counter_;
+    }
+
+    void SharedDec() noexcept {
+        --shared_counter_;
+    }
+
+    long Value() const noexcept {
+        return shared_counter_;
+    }
+
+    bool IsZero() const noexcept {
+        return shared_counter_ == 0;
+    }
+
+private:
+    long shared_counter_;
+};
+
+class BaseControlBlock : public SharedCounter {
+public:
+    BaseControlBlock() : weak_counter_() {
+    }
+    virtual ~BaseControlBlock() {
+    }
+
+    void WeakInc() {
+        ++weak_counter_;
+    }
+    void WeakDec() {
+        --weak_counter_;
+    }
+    bool IsEmpty() {
+        return SharedCounter::IsZero() && weak_counter_ == 0;
+    }
+    long UseCount() {
+        return SharedCounter::Value();
+    }
+    virtual void OnZero() = 0;
+    virtual void DeleteBlock() = 0;
+
+private:
+    long weak_counter_;
+};
+
+template <typename T>
+class ControlBlockTwo : public BaseControlBlock {
+public:
+    ControlBlockTwo(T* data) : BaseControlBlock(), data_(data) {
+    }
+    T* Get() {
+        return data_;
+    }
+    void OnZero() override {
+        delete data_;
+    }
+    void DeleteBlock() override {
+        delete this;
+    }
+
+    T* data_;
+};
+
+template <typename T>
+class ControlBlockOne : public BaseControlBlock {
+public:
+    template <typename... Args>
+    ControlBlockOne(Args&&... args) : BaseControlBlock(), data_(std::forward<Args>(args)...) {
+    }
+    T* Get() {
+        return &data_;
+    }
+    void OnZero() override {
+        data_.~T();
+    }
+    void DeleteBlock() override {
+        delete this;
+    }
+
+private:
+    T data_;
+};
+
+template <typename T>
+class SharedPtr {
+public:
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    // Constructors
+
+    SharedPtr() noexcept : control_block_(nullptr), ptr_(nullptr) {
+    }
+    SharedPtr(std::nullptr_t) noexcept : control_block_(nullptr), ptr_(nullptr) {
+    }
+    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y, T>::value>>
+    explicit SharedPtr(Y* ptr) : control_block_(new ControlBlockTwo<Y>(ptr)), ptr_(ptr) {
+    }
+
+    SharedPtr(const SharedPtr& other) noexcept
+        : control_block_(other.control_block_), ptr_(other.ptr_) {
+        if (control_block_) {
+            control_block_->SharedInc();
+        }
+    }
+    SharedPtr(SharedPtr&& other) noexcept : control_block_(other.control_block_), ptr_(other.ptr_) {
+        other.control_block_ = nullptr;
+        other.ptr_ = nullptr;
+    }
+    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y, T>::value>>
+    SharedPtr<Y>(const SharedPtr<Y>& other)
+        : control_block_(other.control_block_), ptr_(other.ptr_) {
+        if (control_block_) {
+            control_block_->SharedInc();
+        }
+    }
+    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y, T>::value>>
+    SharedPtr<Y>(SharedPtr<Y>&& other) : control_block_(other.control_block_), ptr_(other.ptr_) {
+        other.control_block_ = nullptr;
+        other.ptr_ = nullptr;
+    }
+
+    SharedPtr(BaseControlBlock* control_block, T* ptr) : control_block_(control_block), ptr_(ptr) {
+    }
+
+    // Aliasing constructor
+    // #8 from https://en.cppreference.com/w/cpp/memory/shared_ptr/shared_ptr
+    template <typename Y>
+    SharedPtr(const SharedPtr<Y>& other, T* ptr) noexcept
+        : control_block_(other.control_block_), ptr_(ptr) {
+        if (control_block_) {
+            control_block_->SharedInc();
+        }
+    }
+
+    // Promote `WeakPtr`
+    // #11 from https://en.cppreference.com/w/cpp/memory/shared_ptr/shared_ptr
+    explicit SharedPtr(const WeakPtr<T>& other) noexcept
+        : control_block_(other.control_block_ ? other.control_block_.lock() : other.control_block_),
+          ptr_(other.ptr_) {
+        if (control_block_ == nullptr) {
+            throw BadWeakPtr();
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    // `operator=`-s
+
+    SharedPtr& operator=(const SharedPtr& other) noexcept {
+        SharedPtr(other).Swap(*this);
+        return *this;
+    }
+    SharedPtr& operator=(SharedPtr&& other) {
+        SharedPtr(std::move(other)).Swap(*this);
+        other.control_block_ = nullptr;
+        other.ptr_ = nullptr;
+        return *this;
+    }
+    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y*, T*>::value>>
+    SharedPtr& operator=(const SharedPtr<Y>& other) noexcept {
+        SharedPtr<T>(other).Swap(*this);
+        return *this;
+    }
+    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y*, T*>::value>>
+    SharedPtr& operator=(SharedPtr<Y>&& other) {
+        SharedPtr<T>(other).Swap(*this);
+        other.control_block_ = nullptr;
+        other.ptr_ = nullptr;
+        return *this;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    // Destructor
+
+    ~SharedPtr() noexcept {
+        if (control_block_) {
+            control_block_->SharedDec();
+            if (!control_block_->UseCount()) {
+                control_block_->OnZero();
+                control_block_->DeleteBlock();
+            }
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    // Modifiers
+
+    void Reset() noexcept {
+        SharedPtr().Swap(*this);
+    }
+    template <class Y>
+    void Reset(Y* ptr) {
+        SharedPtr(ptr).Swap(*this);
+    }
+    void Swap(SharedPtr& other) noexcept {
+        std::swap(control_block_, other.control_block_);
+        std::swap(ptr_, other.ptr_);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////
+    // Observers
+
+    T* Get() const {
+        return ptr_;
+    }
+    T& operator*() const {
+        return *ptr_;
+    }
+    T* operator->() const {
+        return ptr_;
+    }
+    size_t UseCount() const {
+        return control_block_ ? control_block_->UseCount() : 0;
+    }
+    explicit operator bool() const {
+        return Get() != nullptr;
+    }
+    template <typename Y>
+    friend class SharedPtr;
+
+private:
+    BaseControlBlock* control_block_;
+    T* ptr_;
+};
+
+template <typename T, typename U>
+inline bool operator==(const SharedPtr<T>& left, const SharedPtr<U>& right) {
+    return left.Get() == right.Get();
+}
+
+// Allocate memory only once
+template <typename T, typename... Args>
+SharedPtr<T> MakeShared(Args&&... args) {
+    try {
+        void* buffer = new
+            std::aligned_storage<sizeof(ControlBlockOne<T>), alignof(ControlBlockOne<T>)>;
+        ControlBlockOne<T>* tmp = new (buffer) ControlBlockOne<T>(std::forward<Args>(args)...);
+        return SharedPtr<T>(tmp, tmp->Get());
+    } catch (...) {
+        throw BadWeakPtr();
+    }
+}
+
+// Look for usage examples in tests
+template <typename T>
+class EnableSharedFromThis {
+public:
+    SharedPtr<T> SharedFromThis();
+    SharedPtr<const T> SharedFromThis() const;
+
+    WeakPtr<T> WeakFromThis() noexcept;
+    WeakPtr<const T> WeakFromThis() const noexcept;
+};

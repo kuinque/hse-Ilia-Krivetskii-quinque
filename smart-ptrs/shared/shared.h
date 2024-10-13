@@ -108,7 +108,7 @@ public:
     }
     SharedPtr(std::nullptr_t) noexcept : control_block_(nullptr), ptr_(nullptr) {
     }
-    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y, T>::value>>
+    template <class Y, class = std::__enable_if_t<std::is_convertible_v<Y*, T*>>>
     explicit SharedPtr(Y* ptr) : control_block_(new ControlBlockTwo<Y>(ptr)), ptr_(ptr) {
     }
 
@@ -122,14 +122,14 @@ public:
         other.control_block_ = nullptr;
         other.ptr_ = nullptr;
     }
-    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y, T>::value>>
+    template <class Y, class = std::__enable_if_t<std::is_convertible_v<Y*, T*>>>
     SharedPtr<Y>(const SharedPtr<Y>& other)
         : control_block_(other.control_block_), ptr_(other.ptr_) {
         if (control_block_) {
             control_block_->SharedInc();
         }
     }
-    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y, T>::value>>
+    template <class Y, class = std::__enable_if_t<std::is_convertible_v<Y*, T*>>>
     SharedPtr<Y>(SharedPtr<Y>&& other) : control_block_(other.control_block_), ptr_(other.ptr_) {
         other.control_block_ = nullptr;
         other.ptr_ = nullptr;
@@ -171,14 +171,14 @@ public:
         other.ptr_ = nullptr;
         return *this;
     }
-    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y*, T*>::value>>
+    template <class Y, class = std::__enable_if_t<std::is_convertible_v<Y*, T*>>>
     SharedPtr& operator=(const SharedPtr<Y>& other) noexcept {
         SharedPtr<T>(other).Swap(*this);
         return *this;
     }
-    template <class Y, class = std::__enable_if_t<std::__compatible_with<Y*, T*>::value>>
+    template <class Y, class = std::__enable_if_t<std::is_convertible_v<Y*, T*>>>
     SharedPtr& operator=(SharedPtr<Y>&& other) {
-        SharedPtr<T>(other).Swap(*this);
+        SharedPtr<T>(std::move(other)).Swap(*this);
         other.control_block_ = nullptr;
         other.ptr_ = nullptr;
         return *this;

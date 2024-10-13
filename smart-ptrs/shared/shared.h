@@ -252,7 +252,7 @@ SharedPtr<T> MakeShared(Args&&... args) {
         ControlBlockOne<T>* tmp = new (buffer) ControlBlockOne<T>(std::forward<Args>(args)...);
         return SharedPtr<T>(tmp, tmp->Get());
     } catch (...) {
-        delete static_cast<ControlBlockOne<T>>(buffer);
+        delete static_cast<ControlBlockOne<T>*>(buffer);
     }
 }
 

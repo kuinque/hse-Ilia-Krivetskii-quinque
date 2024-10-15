@@ -5,6 +5,16 @@
 template <typename T, typename P, typename F>
 void TransformIf(T begin, T end, P p, F f) {
     T iter = begin;
+    while (iter != end) {
+        try {
+            p(*iter);
+        } catch (...) {
+            throw;
+        }
+        ++iter;
+    }
+    iter = begin;
+    // std::cout << "penis\n";
     std::vector<std::pair<T, std::decay_t<decltype(std::declval<T>().operator*())>>> mas;
     while (iter != end) {
         try {
@@ -27,10 +37,8 @@ void TransformIf(T begin, T end, P p, F f) {
                 }
             }
         } catch (...) {
-            // std::cout << "exep\n";
             try {
-                for (auto i : mas) {
-                    // std::cout << i.second << '\n';
+                for (auto &i : mas) {
                     *i.first = i.second;
                 }
             } catch (...) {

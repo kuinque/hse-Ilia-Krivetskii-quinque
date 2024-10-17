@@ -11,7 +11,7 @@ public:
     BaseTry() : ex_(nullptr) {
     }
     template <typename E, typename = std::enable_if_t<std::is_base_of_v<std::exception, E>>>
-    BaseTry(E&& ex) : ex_(std::make_exception_ptr(std::forward<E>(ex))) {
+    BaseTry(const E& ex) : ex_(std::make_exception_ptr(ex)) {
         try {
             throw ex;
         } catch (...) {
@@ -44,7 +44,7 @@ public:
     Try(T val) : BaseTry(), val_(val) {
     }
     template <typename E, typename = std::enable_if_t<std::is_base_of_v<std::exception, E>>>
-    explicit Try(E&& ex) : BaseTry(std::forward<E>(ex)), val_() {
+    explicit Try(const E& ex) : BaseTry(ex), val_() {
     }
     explicit Try(std::exception_ptr ex) : BaseTry(ex), val_() {
     }
@@ -74,7 +74,7 @@ public:
     Try() : BaseTry() {
     }
     template <typename E, typename = std::enable_if_t<std::is_base_of_v<std::exception, E>>>
-    explicit Try(E&& ex) : BaseTry(std::forward<E>(ex)) {
+    explicit Try(const E& ex) : BaseTry(ex) {
     }
     explicit Try(std::exception_ptr ex) : BaseTry(ex) {
     }
@@ -93,7 +93,7 @@ public:
 
 template <class Function, class... Args>
 auto TryRun(Function func, Args... args) {
-    using ReturnType = decltype(func(args...));
+    using ReturnType = decltype(func(std::forward<Args>(args)...));
     try {
         if constexpr (std::is_same_v<ReturnType, void>) {
             func(std::forward<Args>(args)...);

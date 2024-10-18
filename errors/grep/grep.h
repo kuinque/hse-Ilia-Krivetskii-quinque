@@ -38,15 +38,13 @@ void Grep(const std::string& path, const std::string& pattern, Visitor visitor,
           const GrepOptions& options) {
     try {
         fs::path pth(path);
-        if (fs::is_symlink(path) || fs::is_regular_file(path)) {
+        if (fs::is_symlink(pth) || !(fs::is_directory(pth) || !fs::is_other(pth))) {
             return;
         }
         if (fs::is_directory(pth)) {
             try {
                 for (const auto& entry : fs::recursive_directory_iterator(pth)) {
-                    if (fs::is_regular_file(entry.path())) {
-                        Grep(entry.path().c_str(), pattern, visitor, options);
-                    }
+                    Grep(entry.path().c_str(), pattern, visitor, options);
                 }
             } catch (const fs::filesystem_error& ex) {
                 visitor.OnError(ex.what());
@@ -57,6 +55,7 @@ void Grep(const std::string& path, const std::string& pattern, Visitor visitor,
             visitor.OnError("sosal");
             return;
         }
+
         size_t line_count = 0;
         std::string line;
         while (std::getline(input, line)) {
@@ -68,24 +67,25 @@ void Grep(const std::string& path, const std::string& pattern, Visitor visitor,
                 if (last == line.end()) {
                     break;
                 }
-                // auto sz = utf8::distance(line.begin(), line.end());
+                if (utf8::find_invalid(line.begin(), line.end()) != line.end()) {
+                    visitor.OnError("hueta\n");
+                    return;
+                }
 
-                auto pos = utf8::distance(line.begin(), last);
-                auto pattern_sz = utf8::distance(pattern.begin(), pattern.end());
+                size_t pos = utf8::distance(line.begin(), last);
+                size_t pattern_sz = utf8::distance(pattern.begin(), pattern.end());
                 if (!options.look_ahead_length.has_value()) {
                     visitor.OnMatch(path, line_count, pos + 1, std::nullopt);
                 } else {
-                    size_t look_ahead_length = options.look_ahead_length.value();
                     auto beg = line.begin();
                     utf8::advance(beg, pos + pattern_sz, line.end());
                     auto it = beg;
-                    utf8::advance(it, look_ahead_length, line.end());
-
+                    for (size_t i = 0; i < options.look_ahead_length.value() && (it != line.end());
+                         ++i) {
+                        utf8::next(it, line.end());
+                    }
                     std::string after_match(beg, it);
                     visitor.OnMatch(path, line_count, pos + 1, after_match);
-                    // visitor.OnMatch(
-                    //     path, line_count, pos + 1,
-                    //     line.substr(pos + pattern_sz, options.look_ahead_length.value()));
                 }
                 utf8::next(last, line.end());
             }

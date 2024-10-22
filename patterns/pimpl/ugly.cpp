@@ -24,9 +24,8 @@ struct SplineImpl {
 };
 
 Spline::Spline(const std::vector<double>& x, const std::vector<double>& y, double a, double b)
-    : impl_(new SplineImpl(x, y, a, b)) {};
+    : impl_(new SplineImpl(x, y, a, b)){};
 
 double Spline::Interpolate(double x) {
     return impl_->Interpolate(x);
 }
-

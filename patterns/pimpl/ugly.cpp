@@ -5,8 +5,6 @@
 #include <memory>
 
 struct SplineImpl {
-public:
-    // Build a spline through points (x[0], y[0]), (x[1], y[1]).
     SplineImpl(const std::vector<double>& x, const std::vector<double>& y, double a, double b)
         : x_(x), y_(y), a_(a), b_(b), y2_() {
         y2_.resize(x.size());
@@ -18,7 +16,6 @@ public:
         return y;
     }
 
-private:
     std::vector<double> x_;
     std::vector<double> y_;
     double a_;
@@ -32,3 +29,4 @@ Spline::Spline(const std::vector<double>& x, const std::vector<double>& y, doubl
 double Spline::Interpolate(double x) {
     return impl_->Interpolate(x);
 }
+

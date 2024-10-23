@@ -4,6 +4,7 @@
 #include <stack>
 #include <string>
 #include <utility>
+#include <memory>
 
 class Editor {
 public:

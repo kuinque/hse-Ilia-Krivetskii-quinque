@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 #include <memory>
+#include <optional>
 
 class Editor {
 public:

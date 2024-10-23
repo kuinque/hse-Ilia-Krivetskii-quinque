@@ -16,26 +16,26 @@ public:
     }
 
     void Type(char c) {
-        ExecuteCommand(std::make_unique<TypeCommand>(*this, c));
+        ExecuteCommand(static_cast<std::unique_ptr<Command>>(std::make_unique<TypeCommand>(*this, c)));
     }
 
     void ShiftLeft() {
-        ExecuteCommand(std::make_unique<ShiftLeftCommand>(*this));
+        ExecuteCommand(static_cast<std::unique_ptr<Command>>(std::make_unique<ShiftLeftCommand>(*this)));
     }
 
     void ShiftRight() {
-        ExecuteCommand(std::make_unique<ShiftRightCommand>(*this));
+        ExecuteCommand(static_cast<std::unique_ptr<Command>>(std::make_unique<ShiftRightCommand>(*this)));
     }
 
     void Backspace() {
-        ExecuteCommand(std::make_unique<BackspaceCommand>(*this));
+        ExecuteCommand(static_cast<std::unique_ptr<Command>>(std::make_unique<BackspaceCommand>(*this)));
     }
 
     void Undo() {
         if (undo_.empty()) {
             return;
         }
-        std::unique_ptr<Command> undo_command = std::move(undo_.top());
+        std::unique_ptr<Command> undo_command = static_cast<std::unique_ptr<Command>>(std::move(undo_.top()));
         undo_.pop();
         undo_command->Undo();
         redo_.push(std::move(undo_command));

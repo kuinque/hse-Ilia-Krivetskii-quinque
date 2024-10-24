@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <array>
 
 template <class T>
 class ImmutableVector {

@@ -11,8 +11,8 @@ constexpr bool CheckRow(int col, T first_row) {
     }
 }
 
-template <typename T, typename... Args>
-constexpr bool CheckRow(int col, T first_row, Args... other_rows) {
+template <typename T, T... ints>
+constexpr bool CheckRow(int col, std::integer_sequence<T, ints...> int_seq) {
     if (col == first_row) {
         return true;
     } else {

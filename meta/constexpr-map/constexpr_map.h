@@ -51,15 +51,15 @@ public:
         return false;
     }
 
-    constexpr size_t Size() const {
+    constexpr int Size() const {
         return size_;
     }
 
-    constexpr std::pair<K, V>& GetByIndex(size_t pos) {
+    constexpr std::pair<K, V>& GetByIndex(int pos) {
         return data_[pos];
     }
 
-    constexpr const std::pair<K, V>& GetByIndex(size_t pos) const {
+    constexpr const std::pair<K, V>& GetByIndex(int pos) const {
         return data_[pos];
     }
 

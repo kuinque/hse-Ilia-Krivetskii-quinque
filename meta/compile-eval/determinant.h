@@ -2,41 +2,34 @@
 
 #include <array>
 
+constexpr bool CheckCol(int) {
+    return false;
+}
+
 template <typename T>
-constexpr bool CheckRow(int col, T first_row) {
-    if (col == first_row) {
-        return true;
-    } else {
-        return false;
-    }
+constexpr bool CheckCol(int col, T first_col) {
+    return col == first_col;
 }
 
-template <typename T, T... ints>
-constexpr bool CheckRow(int col, std::integer_sequence<T, ints...> int_seq) {
-    if (col == first_row) {
-        return true;
-    } else {
-        return CheckRow(col, other_rows...);
-    }
+template <typename T, typename... Ints>
+constexpr bool CheckCol(int col, T first_col, Ints... other_cols) {
+    return col == first_col ? true : CheckCol(col, other_cols...);
 }
 
-template <int N, typename... Args>
-constexpr int find_determinant(const std::array<std::array<int, N>, N>& a, int cnt, Args... args) {
-    if (cnt == N) {
-        return 1;
-    } else {
+template <int N, typename... Ints>
+constexpr int find_determinant(const std::array<std::array<int, N>, N>& a, int cnt, Ints... cols) {
+    return (cnt == N) ? 1 : [&]() {
         int res = 0;
         int sign = 1;
         for (int k = 0; k < N; ++k) {
-            if (!cnt && CheckRow(k, args...)) {
-                continue;
-            }
+            res += CheckCol(k, cols...)
+                       ? 0
+                       : sign * a[cnt][k] * find_determinant<N>(a, cnt + 1, cols..., k);
 
-            res += sign * a[cnt][k] * find_determinant<N>(a, cnt + 1, args..., k);
-            sign *= -1;
+            sign *= CheckCol(k, cols...) ? 1 : -1;
         }
         return res;
-    }
+    }();
 }
 
 template <int N>

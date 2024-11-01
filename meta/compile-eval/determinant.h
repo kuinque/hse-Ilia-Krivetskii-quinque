@@ -2,37 +2,43 @@
 
 #include <array>
 
-constexpr bool CheckCol(int) {
-    return false;
-}
-
-template <typename T>
-constexpr bool CheckCol(int col, T first_col) {
-    return col == first_col;
-}
-
-template <typename T, typename... Ints>
-constexpr bool CheckCol(int col, T first_col, Ints... other_cols) {
-    return col == first_col ? true : CheckCol(col, other_cols...);
-}
-
-template <int N, typename... Ints>
-constexpr int find_determinant(const std::array<std::array<int, N>, N>& a, int cnt, Ints... cols) {
-    return (cnt == N) ? 1 : [&]() {
-        int res = 0;
-        int sign = 1;
-        for (int k = 0; k < N; ++k) {
-            res += CheckCol(k, cols...)
-                       ? 0
-                       : sign * a[cnt][k] * find_determinant<N>(a, cnt + 1, cols..., k);
-
-            sign *= CheckCol(k, cols...) ? 1 : -1;
+template <const int N>
+constexpr int Det(const std::array<std::array<int, N>, N>& matr, const int row, const int col,
+                  const bool cols[N]) {
+    if (row >= N && col >= N) {
+        return 1;
+    }
+    int res = 0;
+    int cnt = 0;
+    bool new_cols[N];
+    for (int i = 0; i < N; i++) {
+        new_cols[i] = cols[i];
+    }
+    for (int i = 0; i < N; i++) {
+        if (!cols[i]) {
+            continue;
         }
-        return res;
-    }();
+        int tmp = matr[row][i];
+        if (cnt % 2 != 0) {
+            tmp *= -1;
+        }
+        cnt++;
+
+        new_cols[i] = false;
+        res += tmp * Det<N>(matr, row + 1, col + 1, new_cols);
+        new_cols[i] = true;
+    }
+    return res;
 }
 
-template <int N>
-constexpr int determinant(const std::array<std::array<int, N>, N>& a) {
-    return find_determinant<N>(a, 0);
+template <const int N>
+constexpr int determinant(const std::array<std::array<int, N>, N>& matr) {
+    if (N == 1) {
+        return matr[0][0];
+    }
+    bool columns[N];
+    for (int i = 0; i < N; i++) {
+        columns[i] = true;
+    }
+    return Det<N>(matr, 0, 0, columns);
 }

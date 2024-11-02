@@ -13,7 +13,6 @@ public:
     template <typename Func>
     FunctionRef(Func&& func) {
         func_ = reinterpret_cast<void*>(&func);
-
         using T = typename std::add_pointer_t<Func>;
         jump_ = [](void* function, Args&&... args) -> Signature {
             if constexpr (std::is_void_v<Signature>) {

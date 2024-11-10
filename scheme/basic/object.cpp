@@ -456,7 +456,7 @@ std::shared_ptr<Object> IsNull::Apply(std::shared_ptr<Object> base, std::shared_
     }
     base = Normalize(base, tree);
     auto ls = AsVector(base);
-    if (ls.size() == 0) {
+    if (ls.empty()) {
         return std::make_shared<Boolean>(true);
     }
     return std::make_shared<Boolean>(false);

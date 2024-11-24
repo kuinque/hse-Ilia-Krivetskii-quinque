@@ -136,7 +136,7 @@ private:
             }
         }
 
-        table_ = std::move(table);
+        table_.swap(table);
     }
 
     size_t GetMutexIndex(const K& key) const {

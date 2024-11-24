@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <mutex>
 #include <functional>
+#include <vector>
 
 template <class K, class V, class Hash = std::hash<K>>
 class ConcurrentHashMap {
@@ -27,22 +28,30 @@ public:
 
     bool Insert(const K& key, const V& value) {
         size_t mutex_idx = GetMutexIndex(key);
+        std::unique_lock<std::mutex> lock(mutex_[mutex_idx]);
         size_t i = GetTableIndex(key);
-        std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
+
         for (const auto& pair : table_[i]) {
             if (pair.first == key) {
                 return false;
             }
         }
+
         ++sz_;
         table_[i].emplace_back(key, value);
+
+        if (LoadFactor() >= kMaxLoadFactor) {
+            lock.unlock();  // Release bucket lock before rehash
+            Rehash();
+        }
         return true;
     }
 
     bool Erase(const K& key) {
         size_t mutex_idx = GetMutexIndex(key);
-        size_t i = GetTableIndex(key);
         std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
+        size_t i = GetTableIndex(key);
+
         auto& bucket = table_[i];
         for (auto it = bucket.begin(); it != bucket.end(); ++it) {
             if (it->first == key) {
@@ -55,20 +64,23 @@ public:
     }
 
     void Clear() {
+        std::unique_lock<std::mutex> lock_all(all_mutex_);
         std::vector<std::unique_lock<std::mutex>> locks;
+        locks.reserve(mutex_.size());
         for (auto& mtx : mutex_) {
             locks.emplace_back(mtx);
         }
-        for (auto& i : table_) {
-            i.clear();
+        for (auto& bucket : table_) {
+            bucket.clear();
         }
         sz_ = 0;
     }
 
     std::pair<bool, V> Find(const K& key) const {
         size_t mutex_idx = GetMutexIndex(key);
-        size_t i = GetTableIndex(key);
         std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
+        size_t i = GetTableIndex(key);
+
         for (const auto& pair : table_[i]) {
             if (pair.first == key) {
                 return std::make_pair(true, pair.second);
@@ -79,8 +91,9 @@ public:
 
     const V At(const K& key) const {
         size_t mutex_idx = GetMutexIndex(key);
-        size_t i = GetTableIndex(key);
         std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
+        size_t i = GetTableIndex(key);
+
         for (const auto& pair : table_[i]) {
             if (pair.first == key) {
                 return pair.second;
@@ -97,6 +110,38 @@ public:
     static const int kUndefinedSize;
 
 private:
+    static constexpr float kMaxLoadFactor = 1.0;
+
+    float LoadFactor() const {
+        return static_cast<float>(sz_) / table_.size();
+    }
+
+    void Rehash() {
+        if (LoadFactor() < kMaxLoadFactor) {
+            return;
+        }
+        std::unique_lock<std::mutex> lock_all(all_mutex_);
+        std::vector<std::unique_lock<std::mutex>> locks;
+        locks.reserve(mutex_.size());
+        for (auto& mtx : mutex_) {
+            locks.emplace_back(mtx);
+        }
+
+        if (LoadFactor() < kMaxLoadFactor) {
+            return;
+        }
+        std::vector<std::list<std::pair<K, V>>> table(table_.size() * 2);
+
+        for (const auto& bucket : table_) {
+            for (const auto& el : bucket) {
+                size_t new_idx = hasher_(el.first) % table.size();
+                table[new_idx].push_back(el);
+            }
+        }
+
+        std::swap(table_, table);
+    }
+
     size_t GetMutexIndex(const K& key) const {
         return hasher_(key) % num_shards_;
     }
@@ -107,6 +152,7 @@ private:
 
     std::vector<std::list<std::pair<K, V>>> table_;
     mutable std::vector<std::mutex> mutex_;
+    mutable std::mutex all_mutex_;  // For Clear and Rehash operations
     Hash hasher_;
     size_t num_shards_;
     std::atomic<size_t> sz_;

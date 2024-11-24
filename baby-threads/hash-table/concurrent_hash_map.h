@@ -18,7 +18,7 @@ public:
     }
 
     ConcurrentHashMap(int expected_size, int expected_threads_count, const Hash& hasher = Hash())
-        : table_(expected_threads_count),
+        : table_(expected_size == kUndefinedSize ? expected_threads_count : expected_size),
           mutex_(expected_threads_count),
           hasher_(hasher),
           num_shards_(expected_threads_count),
@@ -26,8 +26,9 @@ public:
     }
 
     bool Insert(const K& key, const V& value) {
-        size_t i = GetMutexIndex(key);
-        std::lock_guard<std::mutex> lock(mutex_[i]);
+        size_t mutex_idx = GetMutexIndex(key);
+        size_t i = GetTableIndex(key);
+        std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
         for (const auto& pair : table_[i]) {
             if (pair.first == key) {
                 return false;
@@ -39,8 +40,9 @@ public:
     }
 
     bool Erase(const K& key) {
-        size_t i = GetMutexIndex(key);
-        std::lock_guard<std::mutex> lock(mutex_[i]);
+        size_t mutex_idx = GetMutexIndex(key);
+        size_t i = GetTableIndex(key);
+        std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
         auto& bucket = table_[i];
         for (auto it = bucket.begin(); it != bucket.end(); ++it) {
             if (it->first == key) {
@@ -64,8 +66,9 @@ public:
     }
 
     std::pair<bool, V> Find(const K& key) const {
-        size_t i = GetMutexIndex(key);
-        std::lock_guard<std::mutex> lock(mutex_[i]);
+        size_t mutex_idx = GetMutexIndex(key);
+        size_t i = GetTableIndex(key);
+        std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
         for (const auto& pair : table_[i]) {
             if (pair.first == key) {
                 return std::make_pair(true, pair.second);
@@ -75,8 +78,9 @@ public:
     }
 
     const V At(const K& key) const {
-        size_t i = GetMutexIndex(key);
-        std::lock_guard<std::mutex> lock(mutex_[i]);
+        size_t mutex_idx = GetMutexIndex(key);
+        size_t i = GetTableIndex(key);
+        std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
         for (const auto& pair : table_[i]) {
             if (pair.first == key) {
                 return pair.second;
@@ -96,6 +100,11 @@ private:
     size_t GetMutexIndex(const K& key) const {
         return hasher_(key) % num_shards_;
     }
+
+    size_t GetTableIndex(const K& key) const {
+        return hasher_(key) % table_.size();
+    }
+
     std::vector<std::list<std::pair<K, V>>> table_;
     mutable std::vector<std::mutex> mutex_;
     Hash hasher_;

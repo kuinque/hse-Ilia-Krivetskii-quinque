@@ -23,6 +23,7 @@ public:
           mutex_(expected_threads_count),
           hasher_(hasher),
           num_shards_(expected_threads_count),
+          mutex_table_(),
           sz_(0) {
     }
 
@@ -61,7 +62,6 @@ public:
     }
 
     void Clear() {
-        std::unique_lock<std::mutex> lock_all(all_mutex_);
         std::vector<std::unique_lock<std::mutex>> locks;
         locks.reserve(mutex_.size());
         for (auto& mtx : mutex_) {
@@ -110,6 +110,7 @@ private:
     static constexpr float kMaxLoadFactor = 1.0;
 
     float LoadFactor() const {
+        std::lock_guard<std::mutex> lock(mutex_table_);
         return static_cast<float>(sz_) / table_.size();
     }
 
@@ -117,7 +118,6 @@ private:
         if (LoadFactor() < kMaxLoadFactor) {
             return;
         }
-        std::unique_lock<std::mutex> lock_all(all_mutex_);
         std::vector<std::unique_lock<std::mutex>> locks;
         locks.reserve(mutex_.size());
         for (auto& mtx : mutex_) {
@@ -144,14 +144,15 @@ private:
     }
 
     size_t GetTableIndex(const K& key) const {
+        std::lock_guard<std::mutex> lock(mutex_table_);
         return hasher_(key) % table_.size();
     }
 
     std::vector<std::list<std::pair<K, V>>> table_;
     mutable std::vector<std::mutex> mutex_;
-    mutable std::mutex all_mutex_;
     Hash hasher_;
     size_t num_shards_;
+    mutable std::mutex mutex_table_;
     std::atomic<size_t> sz_;
 };
 

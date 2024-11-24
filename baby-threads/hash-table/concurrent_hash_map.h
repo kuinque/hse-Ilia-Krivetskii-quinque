@@ -136,7 +136,7 @@ private:
             }
         }
 
-        std::swap(table_, table);
+        table_ = std::move(table);
     }
 
     size_t GetMutexIndex(const K& key) const {
@@ -149,7 +149,7 @@ private:
 
     std::vector<std::list<std::pair<K, V>>> table_;
     mutable std::vector<std::mutex> mutex_;
-    mutable std::mutex all_mutex_;  // For Clear and Rehash operations
+    mutable std::mutex all_mutex_;
     Hash hasher_;
     size_t num_shards_;
     std::atomic<size_t> sz_;

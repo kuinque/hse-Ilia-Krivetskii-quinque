@@ -27,6 +27,7 @@ public:
     }
 
     bool Insert(const K& key, const V& value) {
+        Rehash();
         size_t mutex_idx = GetMutexIndex(key);
         std::unique_lock<std::mutex> lock(mutex_[mutex_idx]);
         size_t i = GetTableIndex(key);
@@ -40,10 +41,6 @@ public:
         ++sz_;
         table_[i].emplace_back(key, value);
 
-        if (LoadFactor() >= kMaxLoadFactor) {
-            lock.unlock();  // Release bucket lock before rehash
-            Rehash();
-        }
         return true;
     }
 

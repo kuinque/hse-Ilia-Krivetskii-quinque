@@ -40,6 +40,7 @@ public:
         }
 
         ++sz_;
+        std::lock_guard<std::mutex> tmp(mutex_table_);
         table_[i].emplace_back(key, value);
 
         return true;
@@ -110,7 +111,6 @@ private:
     static constexpr float kMaxLoadFactor = 1.0;
 
     float LoadFactor() const {
-        std::lock_guard<std::mutex> lock(mutex_table_);
         return static_cast<float>(sz_) / table_.size();
     }
 
@@ -136,6 +136,7 @@ private:
             }
         }
 
+        std::lock_guard<std::mutex> tmp(mutex_table_);
         table_.swap(table);
     }
 
@@ -144,7 +145,6 @@ private:
     }
 
     size_t GetTableIndex(const K& key) const {
-        std::lock_guard<std::mutex> lock(mutex_table_);
         return hasher_(key) % table_.size();
     }
 

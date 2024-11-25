@@ -19,7 +19,9 @@ public:
     }
 
     ConcurrentHashMap(int expected_size, int expected_threads_count, const Hash& hasher = Hash())
-        : table_(expected_size == kUndefinedSize ? expected_threads_count : (expected_size / expected_threads_count + 1) * expected_threads_count),
+        : table_(expected_size == kUndefinedSize
+                     ? expected_threads_count
+                     : (expected_size / expected_threads_count + 1) * expected_threads_count),
           mutex_(expected_threads_count),
           hasher_(hasher),
           num_shards_(expected_threads_count),
@@ -158,7 +160,7 @@ private:
 };
 
 template <class K, class V, class Hash>
-const int ConcurrentHashMap<K, V, Hash>::kDefaultConcurrencyLevel = 16;
+const int ConcurrentHashMap<K, V, Hash>::kDefaultConcurrencyLevel = 32;
 
 template <class K, class V, class Hash>
 const int ConcurrentHashMap<K, V, Hash>::kUndefinedSize = -1;

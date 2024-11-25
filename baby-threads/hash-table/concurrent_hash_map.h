@@ -134,6 +134,7 @@ private:
             }
         }
 
+        std::lock_guard<std::mutex> lock(mutex_table_);
         table_.swap(table);
     }
 

@@ -19,10 +19,10 @@ public:
     }
 
     ConcurrentHashMap(int expected_size, int expected_threads_count, const Hash& hasher = Hash())
-        : table_(expected_size == kUndefinedSize ? expected_threads_count : expected_size),
-          mutex_(expected_size == kUndefinedSize ? expected_threads_count : expected_size),
+        : table_(expected_size == kUndefinedSize ? expected_threads_count : (expected_size / expected_threads_count + 1) * expected_threads_count),
+          mutex_(expected_threads_count),
           hasher_(hasher),
-          num_shards_(expected_size == kUndefinedSize ? expected_threads_count : expected_size),
+          num_shards_(expected_threads_count),
           mutex_table_(),
           sz_(0) {
     }
@@ -154,11 +154,11 @@ private:
     mutable std::mutex mutex_table_;
     std::atomic<size_t> sz_;
 
-    static constexpr float kMaxLoadFactor = 1.0;
+    static constexpr float kMaxLoadFactor = 3.0;
 };
 
 template <class K, class V, class Hash>
-const int ConcurrentHashMap<K, V, Hash>::kDefaultConcurrencyLevel = 8;
+const int ConcurrentHashMap<K, V, Hash>::kDefaultConcurrencyLevel = 16;
 
 template <class K, class V, class Hash>
 const int ConcurrentHashMap<K, V, Hash>::kUndefinedSize = -1;

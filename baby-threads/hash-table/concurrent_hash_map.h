@@ -39,7 +39,7 @@ public:
             }
         }
 
-        ++sz_;
+        sz_.fetch_add(1);
         table_[i].emplace_back(key, value);
 
         return true;
@@ -53,7 +53,7 @@ public:
         auto& bucket = table_[i];
         for (auto it = bucket.begin(); it != bucket.end(); ++it) {
             if (it->first == key) {
-                --sz_;
+                sz_.fetch_sub(1);
                 bucket.erase(it);
                 return true;
             }
@@ -70,7 +70,7 @@ public:
         for (auto& bucket : table_) {
             bucket.clear();
         }
-        sz_ = 0;
+        sz_.exchange(0);
     }
 
     std::pair<bool, V> Find(const K& key) const {
@@ -107,11 +107,9 @@ public:
     static const int kUndefinedSize;
 
 private:
-    static constexpr float kMaxLoadFactor = 1.0;
-
     float LoadFactor() const {
         std::lock_guard<std::mutex> lock(mutex_table_);
-        return static_cast<float>(sz_) / table_.size();
+        return static_cast<float>(sz_.load()) / table_.size();
     }
 
     void Rehash() {
@@ -119,7 +117,7 @@ private:
             return;
         }
         std::vector<std::unique_lock<std::mutex>> locks;
-        locks.reserve(mutex_.size());
+        locks.reserve(num_shards_);
         for (auto& mtx : mutex_) {
             locks.emplace_back(mtx);
         }
@@ -140,7 +138,6 @@ private:
     }
 
     size_t GetMutexIndex(const K& key) const {
-        std::lock_guard<std::mutex> lock(mutex_table_);
         return hasher_(key) % num_shards_;
     }
 
@@ -155,6 +152,8 @@ private:
     size_t num_shards_;
     mutable std::mutex mutex_table_;
     std::atomic<size_t> sz_;
+
+    static constexpr float kMaxLoadFactor = 1.0;
 };
 
 template <class K, class V, class Hash>

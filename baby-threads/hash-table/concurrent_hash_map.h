@@ -145,7 +145,6 @@ private:
     }
 
     size_t GetTableIndex(const K& key) const {
-        std::lock_guard<std::mutex> lock(mutex_table_);
         return hasher_(key) % table_.size();
     }
 
@@ -156,11 +155,11 @@ private:
     mutable std::mutex mutex_table_;
     std::atomic<size_t> sz_;
 
-    static constexpr float kMaxLoadFactor = 3.0;
+    static constexpr float kMaxLoadFactor = 2.0;
 };
 
 template <class K, class V, class Hash>
-const int ConcurrentHashMap<K, V, Hash>::kDefaultConcurrencyLevel = 32;
+const int ConcurrentHashMap<K, V, Hash>::kDefaultConcurrencyLevel = 8;
 
 template <class K, class V, class Hash>
 const int ConcurrentHashMap<K, V, Hash>::kUndefinedSize = -1;

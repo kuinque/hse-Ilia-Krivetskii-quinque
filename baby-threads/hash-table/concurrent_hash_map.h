@@ -37,21 +37,12 @@ public:
             std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
             size_t i = GetTableIndex(key);
 
-            auto& bucket = table_[i];
-            for (auto it = bucket.begin(); it != bucket.end(); ++it) {
-                if (it->first == key) {
+            for (const auto& pair : table_[i]) {
+                if (pair.first == key) {
                     return false;
                 }
-                if (it->first > key) {
-                    bucket.emplace(it, key, value);
-                    sz_.fetch_add(1);
-                    if (LoadFactor() > kMaxLoadFactor) {
-                        needs_rehash = true;
-                    }
-                    return true;
-                }
             }
-            bucket.emplace_back(key, value);
+            table_[i].emplace_front(key, value);
             sz_.fetch_add(1);
             if (LoadFactor() > kMaxLoadFactor) {
                 needs_rehash = true;
@@ -71,11 +62,10 @@ public:
         {
             std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
             size_t i = GetTableIndex(key);
-            auto& bucket = table_[i];
-            for (auto it = bucket.begin(); it != bucket.end(); ++it) {
+            for (auto it = table_[i].begin(); it != table_[i].end(); ++it) {
                 if (it->first == key) {
                     sz_.fetch_sub(1);
-                    bucket.erase(it);
+                    table_[i].erase(it);
                     return true;
                 }
             }
@@ -102,13 +92,9 @@ public:
             std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
             size_t i = GetTableIndex(key);
 
-            const auto& bucket = table_[i];
-            for (const auto& pair : bucket) {
+            for (const auto& pair : table_[i]) {
                 if (pair.first == key) {
                     return std::make_pair(true, pair.second);
-                }
-                if (pair.first > key) {
-                    break;
                 }
             }
         }
@@ -120,13 +106,9 @@ public:
         {
             std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
             size_t i = GetTableIndex(key);
-            const auto& bucket = table_[i];
-            for (const auto& pair : bucket) {
+            for (const auto& pair : table_[i]) {
                 if (pair.first == key) {
                     return pair.second;
-                }
-                if (pair.first > key) {
-                    break;
                 }
             }
         }
@@ -154,7 +136,7 @@ private:
         for (const auto& bucket : table_) {
             for (const auto& el : bucket) {
                 size_t new_idx = hasher_(el.first) % table.size();
-                table[new_idx].emplace_back(el);
+                table[new_idx].emplace_front(el);
             }
         }
         table_.swap(table);

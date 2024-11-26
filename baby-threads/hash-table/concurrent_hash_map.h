@@ -84,6 +84,9 @@ public:
             bucket.clear();
         }
         sz_.exchange(0);
+        for (int i = num_shards_ - 1; i >= 0; --i) {
+            locks[i].unlock();
+        }
     }
 
     std::pair<bool, V> Find(const K& key) const {
@@ -141,8 +144,11 @@ private:
                 table[new_idx].push_back(el);
             }
         }
-
         table_.swap(table);
+
+        for (int i = num_shards_ - 1; i >= 0; --i) {
+            locks[i].unlock();
+        }
     }
 
     size_t GetMutexIndex(const K& key) const {
@@ -160,7 +166,7 @@ private:
     std::atomic<size_t> sz_;
     std::atomic_flag rehashing_;
 
-    static constexpr float kMaxLoadFactor = 2.0;
+    static constexpr float kMaxLoadFactor = 1.0;
 };
 
 template <class K, class V, class Hash>

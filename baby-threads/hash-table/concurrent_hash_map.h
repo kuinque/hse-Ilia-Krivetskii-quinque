@@ -52,8 +52,7 @@ public:
         if (!rehashing_.test_and_set() && needs_rehash) {
             Rehash();
         }
-            rehashing_.clear();
-
+        rehashing_.clear();
 
         return true;
     }

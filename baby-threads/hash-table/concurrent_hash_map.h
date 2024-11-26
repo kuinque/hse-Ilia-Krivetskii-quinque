@@ -37,13 +37,22 @@ public:
             std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
             size_t i = GetTableIndex(key);
 
-            for (const auto& pair : table_[i]) {
-                if (pair.first == key) {
+            auto& bucket = table_[i];
+            for (auto it = bucket.begin(); it != bucket.end(); ++it) {
+                if (it->first == key) {
                     return false;
                 }
+                if (it->first > key) {
+                    bucket.emplace(it, key, value);
+                    sz_.fetch_add(1);
+                    if (LoadFactor() > kMaxLoadFactor) {
+                        needs_rehash = true;
+                    }
+                    return true;
+                }
             }
+            bucket.emplace_back(key, value);
             sz_.fetch_add(1);
-            table_[i].emplace_back(key, value);
             if (LoadFactor() > kMaxLoadFactor) {
                 needs_rehash = true;
             }
@@ -75,17 +84,15 @@ public:
     }
 
     void Clear() {
-        std::vector<std::unique_lock<std::mutex>> locks;
-        locks.reserve(mutex_.size());
-        for (auto& mtx : mutex_) {
-            locks.emplace_back(mtx);
+        for (size_t i = 0; i < num_shards_; ++i) {
+            mutex_[i].lock();
         }
         for (auto& bucket : table_) {
             bucket.clear();
         }
         sz_.exchange(0);
-        for (int i = num_shards_ - 1; i >= 0; --i) {
-            locks[i].unlock();
+        for (size_t i = num_shards_; i > 0; --i) {
+            mutex_[i - 1].unlock();
         }
     }
 
@@ -95,9 +102,13 @@ public:
             std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
             size_t i = GetTableIndex(key);
 
-            for (const auto& pair : table_[i]) {
+            const auto& bucket = table_[i];
+            for (const auto& pair : bucket) {
                 if (pair.first == key) {
                     return std::make_pair(true, pair.second);
+                }
+                if (pair.first > key) {
+                    break;
                 }
             }
         }
@@ -109,9 +120,13 @@ public:
         {
             std::lock_guard<std::mutex> lock(mutex_[mutex_idx]);
             size_t i = GetTableIndex(key);
-            for (const auto& pair : table_[i]) {
+            const auto& bucket = table_[i];
+            for (const auto& pair : bucket) {
                 if (pair.first == key) {
                     return pair.second;
+                }
+                if (pair.first > key) {
+                    break;
                 }
             }
         }
@@ -131,23 +146,21 @@ private:
     }
 
     void Rehash() {
-        std::vector<std::unique_lock<std::mutex>> locks;
-        locks.reserve(num_shards_);
-        for (auto& mtx : mutex_) {
-            locks.emplace_back(mtx);
+        for (size_t i = 0; i < num_shards_; ++i) {
+            mutex_[i].lock();
         }
         std::vector<std::list<std::pair<K, V>>> table(table_.size() * 2);
 
         for (const auto& bucket : table_) {
             for (const auto& el : bucket) {
                 size_t new_idx = hasher_(el.first) % table.size();
-                table[new_idx].push_back(el);
+                table[new_idx].emplace_back(el);
             }
         }
         table_.swap(table);
 
-        for (int i = num_shards_ - 1; i >= 0; --i) {
-            locks[i].unlock();
+        for (size_t i = num_shards_; i > 0; --i) {
+            mutex_[i - 1].unlock();
         }
     }
 

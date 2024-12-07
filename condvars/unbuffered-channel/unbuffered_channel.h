@@ -10,7 +10,7 @@ template <class T>
 class UnbufferedChannel {
 public:
     void Send(const T& value) {
-        std::unique_lock<std::mutex> lock(mtx_send_);
+        std::unique_lock<std::mutex> lock(mtx_);
         cv_send_.wait(lock, [this]() { return is_closed_ || !is_send_; });
         if (is_closed_) {
             throw std::runtime_error("rnb");
@@ -22,7 +22,7 @@ public:
     }
 
     std::optional<T> Recv() {
-        std::unique_lock<std::mutex> lock(mtx_recv_);
+        std::unique_lock<std::mutex> lock(mtx_);
         cv_recv_.wait(lock, [this]() { return is_closed_ || is_send_; });
         if (!is_send_) {
             return std::nullopt;
@@ -36,8 +36,7 @@ public:
 
     void Close() {
         {
-            std::lock_guard<std::mutex> lock_send(mtx_send_);
-            std::lock_guard<std::mutex> lock_recv(mtx_recv_);
+            std::lock_guard<std::mutex> lock_send(mtx_);
             is_closed_ = true;
             cv_send_.notify_all();
             cv_recv_.notify_all();
@@ -45,8 +44,7 @@ public:
     }
 
 private:
-    std::mutex mtx_send_;
-    std::mutex mtx_recv_;
+    std::mutex mtx_;
     std::condition_variable cv_send_;
     std::condition_variable cv_recv_;
     std::optional<T> val_;

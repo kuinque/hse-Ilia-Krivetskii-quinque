@@ -24,9 +24,7 @@ public:
     template <class Func>
     void Write(Func func) {
         std::unique_lock<std::mutex> lock(global_);
-        cond_var_.wait(lock, [this](){
-            return blocked_readers_ == 0;
-        });
+        cond_var_.wait(lock, [this]() { return blocked_readers_ == 0; });
         func();
         lock.unlock();
         cond_var_.notify_one();
@@ -46,7 +44,5 @@ private:
         }
         read_.unlock();
         cond_var_.notify_one();
-
-
     }
 };

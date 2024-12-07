@@ -16,14 +16,11 @@ public:
 
     void Send(const T& value) {
         std::unique_lock<std::mutex> lock(mtx_);
-        cv_send_.wait(lock, [this]() {
-            return q_.size() < static_cast<size_t>(size_) || closed_;
-        });
+        cv_send_.wait(lock, [this]() { return q_.size() < static_cast<size_t>(size_) || closed_; });
         if (closed_) {
             throw std::runtime_error("error");
         }
         q_.push(value);
-        lock.unlock();
         cv_recv_.notify_one();
     }
 
@@ -40,8 +37,10 @@ public:
     }
 
     void Close() {
-        std::unique_lock<std::mutex> lock(mtx_);
-        closed_ = true;
+        {
+            std::lock_guard<std::mutex> lock(mtx_);
+            closed_ = true;
+        }
         cv_send_.notify_all();
         cv_recv_.notify_all();
     }

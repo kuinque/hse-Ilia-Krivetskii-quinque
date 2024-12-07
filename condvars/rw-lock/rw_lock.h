@@ -8,9 +8,6 @@ public:
     void Read(Func func) {
         read_.lock();
         ++blocked_readers_;
-        if (blocked_readers_ == 1) {
-            global_.lock();
-        }
         read_.unlock();
         try {
             func();

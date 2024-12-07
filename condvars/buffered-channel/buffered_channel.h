@@ -11,14 +11,13 @@
 template <class T>
 class BufferedChannel {
 public:
-    explicit BufferedChannel(int size) : size_(size), closed_(false), num_(0), out_(1) {
+    explicit BufferedChannel(int size) : size_(size), closed_(false) {
     }
 
     void Send(const T& value) {
-        num_.fetch_add(1);
         std::unique_lock<std::mutex> lock(mtx_);
         cv_send_.wait(lock, [this]() {
-            return (q_.size() < static_cast<size_t>(size_) && out_ == num_.load()) || closed_;
+            return q_.size() < static_cast<size_t>(size_) || closed_;
         });
         if (closed_) {
             throw std::runtime_error("error");
@@ -34,7 +33,6 @@ public:
         if (q_.empty()) {
             return std::nullopt;
         }
-        ++out_;
         auto ret = q_.front();
         q_.pop();
         cv_send_.notify_one();
@@ -55,6 +53,4 @@ private:
     int size_;
     std::queue<T> q_;
     bool closed_;
-    std::atomic<int> num_;
-    int out_;
 };

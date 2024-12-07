@@ -8,7 +8,7 @@ public:
     void Read(Func func) {
         {
             std::lock_guard<std::mutex> lock(global_);
-            blocked_readers_.fetch_add(1);
+            ++blocked_readers_;
         }
         try {
             func();
@@ -21,21 +21,27 @@ public:
 
     template <class Func>
     void Write(Func func) {
-        std::unique_lock<std::mutex> lock(global_);
-        cond_var_.wait(lock, [this]() { return blocked_readers_ == 0; });
-        func();
-        lock.unlock();
+        {
+            std::unique_lock<std::mutex> lock(global_);
+            cond_var_.wait(lock, [this]() { return blocked_readers_ == 0; });
+            func();
+            lock.unlock();
+        }
         cond_var_.notify_one();
     }
 
 private:
-    std::mutex read_;
     std::mutex global_;
     std::condition_variable cond_var_;
-    std::atomic<int> blocked_readers_ = 0;
+    int blocked_readers_ = 0;
 
     void EndRead() {
-        blocked_readers_.fetch_sub(1);
-        cond_var_.notify_one();
+        {
+            {
+                std::lock_guard<std::mutex> lock(global_);
+                --blocked_readers_;
+            }
+            cond_var_.notify_one();
+        }
     }
 };

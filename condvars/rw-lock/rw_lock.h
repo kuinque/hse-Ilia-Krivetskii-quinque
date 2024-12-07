@@ -6,9 +6,10 @@ class RWLock {
 public:
     template <class Func>
     void Read(Func func) {
-        read_.lock();
-        ++blocked_readers_;
-        read_.unlock();
+        {
+            std::lock_guard<std::mutex> lock(global_);
+            blocked_readers_.fetch_add(1);
+        }
         try {
             func();
         } catch (...) {
@@ -31,15 +32,10 @@ private:
     std::mutex read_;
     std::mutex global_;
     std::condition_variable cond_var_;
-    int blocked_readers_ = 0;
+    std::atomic<int> blocked_readers_ = 0;
 
     void EndRead() {
-        read_.lock();
-        --blocked_readers_;
-        if (!blocked_readers_) {
-            global_.unlock();
-        }
-        read_.unlock();
+        blocked_readers_.fetch_sub(1);
         cond_var_.notify_one();
     }
 };

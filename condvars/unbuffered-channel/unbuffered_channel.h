@@ -18,7 +18,7 @@ public:
         val_ = value;
         is_send_ = true;
         cv_recv_.notify_one();
-        cv_send_get_.wait(lock, [this]() { return !is_send_; });
+        cv_send_.wait(lock, [this]() { return is_closed_ || !is_send_; });
     }
 
     std::optional<T> Recv() {
@@ -27,9 +27,10 @@ public:
         if (!is_send_) {
             return std::nullopt;
         }
-        auto val = val_;
+        auto val = val_.value();
+        val_.reset();
         is_send_ = false;
-        cv_send_get_.notify_one();
+        cv_send_.notify_one();
         return val;
     }
 
@@ -47,9 +48,8 @@ private:
     std::mutex mtx_send_;
     std::mutex mtx_recv_;
     std::condition_variable cv_send_;
-    std::condition_variable cv_send_get_;
     std::condition_variable cv_recv_;
-    T val_;
+    std::optional<T> val_;
     bool is_closed_ = false;
     bool is_send_ = false;
 };

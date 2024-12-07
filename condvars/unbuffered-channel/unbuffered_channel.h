@@ -19,6 +19,7 @@ public:
         is_send_ = true;
         cv_recv_.notify_one();
         cv_send_.wait(lock, [this]() { return is_closed_ || !is_send_; });
+        cv_send_.notify_one();
     }
 
     std::optional<T> Recv() {

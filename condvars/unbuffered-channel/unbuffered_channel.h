@@ -16,7 +16,7 @@ public:
             throw std::runtime_error("rnb");
         }
         val_ = value;
-        is_send_ = true;
+        is_send_.exchange(true);
         cv_recv_.notify_one();
         cv_send_.wait(lock, [this]() { return is_closed_ || !is_send_; });
     }
@@ -50,6 +50,6 @@ private:
     std::condition_variable cv_send_;
     std::condition_variable cv_recv_;
     std::optional<T> val_;
+    std::atomic<bool> is_send_ = false;
     bool is_closed_ = false;
-    bool is_send_ = false;
 };

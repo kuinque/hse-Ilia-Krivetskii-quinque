@@ -35,12 +35,10 @@ public:
     }
 
     void Close() {
-        {
-            std::lock_guard<std::mutex> lock_send(mtx_);
+            std::unique_lock<std::mutex> lock(mtx_);
             is_closed_ = true;
-            cv_send_.notify_all();
             cv_recv_.notify_all();
-        }
+            cv_send_.notify_all();
     }
 
 private:

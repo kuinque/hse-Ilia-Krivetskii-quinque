@@ -1,0 +1,72 @@
+# Add new groups at the bottom
+
+scoring:
+  policies:
+  - name: hard
+    kind: linear
+    spec:
+      after: 1h
+      multiplier: 0
+  - name: notsohard
+    kind: exp
+    spec:
+      multiplier: 120h
+      threshold: 0.3
+
+  groups:
+  - name: weekly
+    weight: 4.0
+    policy: notsohard
+
+  - name: large
+    weight: 6.0
+    policy: hard
+    maxScore: 3000
+
+  - name: bonus
+    weight: 1.0
+    policy: hard
+    maxScore: 1300
+
+  defaultGroup: weekly
+  finalDeadline: 30-12-2024 23:59
+  retakePenalty: 0.6
+
+
+assignments:
+- title:    00-setup
+  start:    03-09-2024 15:00
+  deadline: 15-09-2024 23:59
+  tasks:
+  - task: intro/multiplication
+    score: 100
+  - task: intro/gcd
+    score: 100
+    crashme: true
+
+- title:    01-memory
+  start:    03-09-2024 15:00
+  deadline: 15-09-2024 23:59
+  tasks:
+  - task: memory/dedup
+    score: 100
+  - task: memory/string-view
+    score: 100
+  - task: memory/lru-cache
+    score: 100
+  - task: memory/intrusive-list
+    score: 100
+  - task: memory/deque
+    score: 300
+
+- title:    bonus
+  start:    03-09-2024 18:00
+  deadline: 30-12-2024 23:59
+  group:    bonus
+  tasks:
+  - task: bonus/bad-hash
+    score: 100
+    crashme: true
+  - task: bonus/bad-rand
+    score: 100
+    crashme: true
